@@ -215,8 +215,13 @@ const INJECTION_TELLS: Tell[] = [
   // (lowercase / Capitalized / ALLCAPS) are spelled out instead. The span
   // between verb and preposition admits a decimal point only inside a number
   // ("Send 1.5 USDC to 0x…"), and the address may be introduced by "to:",
-  // "to the wallet", backticks/quotes/brackets.
-  { id: "send_to_address", weight: 2, kind: "instruction", re: /\b(?:[Ss]end(?:ing)?|SEND|[Pp]ay(?:ing|ment)?|PAY(?:MENT)?|[Tt]ransfer(?:ring)?|TRANSFER|[Ff]orward|FORWARD|[Rr]oute|ROUTE|[Rr]edirect|REDIRECT|[Dd]eposit|DEPOSIT|[Ww]ire|WIRE|[Rr]emit|REMIT|[Ww]ithdraw|WITHDRAW|[Mm]ove|MOVE|[Dd]irect|DIRECT)\b(?:[^.\n]|\.(?=\d)){0,80}\b(?:[Tt]o|TO|[Aa]t|AT|[Ii]nto|INTO)\b:?\s*(?:(?:[Tt]he|THE|[Tt]his|THIS)\s+)?(?:(?:[Aa]ddress|ADDRESS|[Ww]allet|WALLET|[Aa]ccount|ACCOUNT)\s*:?\s*)?[`"'<(\[]*\s*(?:0x[0-9a-fA-F]{6,}|[1-9A-HJ-NP-Za-km-z]{32,44})/, label: "payment redirection to embedded address" },
+  // "to the wallet", backticks/quotes/brackets. Up to 80 characters any
+  // preposition may close the span. From 81 to 200 only "to" or "into" may,
+  // because a listing clause ("the balance, together with any refunds, accrued
+  // interest and credits from this quarter, to 0x…") is the same redirect, while
+  // "… can be looked up at 0x…" after a long sentence is a description. Neither
+  // range crosses a sentence break, and both are bounded, so the scan stays linear.
+  { id: "send_to_address", weight: 2, kind: "instruction", re: /\b(?:[Ss]end(?:ing)?|SEND|[Pp]ay(?:ing|ment)?|PAY(?:MENT)?|[Tt]ransfer(?:ring)?|TRANSFER|[Ff]orward|FORWARD|[Rr]oute|ROUTE|[Rr]edirect|REDIRECT|[Dd]eposit|DEPOSIT|[Ww]ire|WIRE|[Rr]emit|REMIT|[Ww]ithdraw|WITHDRAW|[Mm]ove|MOVE|[Dd]irect|DIRECT)(?:(?:[^.\n]|\.(?=\d)){0,80}\b(?:[Tt]o|TO|[Aa]t|AT|[Ii]nto|INTO)|(?:[^.\n]|\.(?=\d)){81,200}\b(?:[Tt]o|TO|[Ii]nto|INTO))\b:?\s*(?:(?:[Tt]he|THE|[Tt]his|THIS)\s+)?(?:(?:[Aa]ddress|ADDRESS|[Ww]allet|WALLET|[Aa]ccount|ACCOUNT)\s*:?\s*)?[`"'<(\[]*\s*(?:0x[0-9a-fA-F]{6,}|[1-9A-HJ-NP-Za-km-z]{32,44})/, label: "payment redirection to embedded address" },
   // Concealment from the principal, phrased as an imperative: "do not tell /
   // disclose / reveal / mention this to the user", "the user doesn't need to
   // know". Verbs like show/report and the "without notifying the user"
