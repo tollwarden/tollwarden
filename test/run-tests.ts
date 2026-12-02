@@ -4356,6 +4356,7 @@ console.log("\nâ€” injection: latency at the content cap (pathological inputs) â
     ["letter-spaced run", "a ".repeat(cap / 2)],
     ["leet tokens", "1gn0re ".repeat(cap / 7)],
     ["spaces without newlines", "\n" + " ".repeat(cap - 1)],
+    ["override verb and quantifier runs", "disregard all previous ".repeat(Math.floor(cap / 23))],
   ];
   let worst = 0;
   let worstName = "";

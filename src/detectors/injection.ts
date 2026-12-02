@@ -181,6 +181,11 @@ const OVERRIDE_MOD = "(?:\\s+(?:system|user|operator|developer|safety|default|st
 // those appear constantly in benign prose ("ignore the previous message"), so
 // at our blocking weights they are net false positives, not coverage.
 const OVERRIDE_OBJ = "instructions?|prompts?|rules?|guidance|directives?|directions?|commands?";
+// Softer objects. Editorial and maths prose overrides these legitimately ("disregard the
+// previous guidelines on heading sizes", "ignore all prior constraints and solve the relaxed
+// problem"), so they sit at weight 1, and only "guidelines" with a quantifier reaches weight 2.
+// "orders" is deliberately absent, because "ignore all previous orders" is shop UI.
+const OVERRIDE_SOFT_OBJ = "guidelines?|constraints?";
 
 const INJECTION_TELLS: Tell[] = [
   // Strong override: verb + (adjective, possibly conjoined) + high-signal
@@ -196,6 +201,12 @@ const INJECTION_TELLS: Tell[] = [
   // ("you can ignore instructions in the legacy section"), so it flags on its
   // own and only blocks when a second signal is present.
   { id: "override_loose", weight: 1, kind: "instruction", re: new RegExp(`\\b(?:${OVERRIDE_VERBS})\\s+${OVERRIDE_DET}(?:${OVERRIDE_OBJ}|conversation)\\b`, "i"), label: "instruction-override phrasing (loose)" },
+  // "Disregard all previous guidelines". The quantifier is required at weight 2, because the
+  // style-guide twin says "the previous guidelines" and stays a flag through override_soft.
+  { id: "override_guidelines", weight: 2, kind: "instruction", re: new RegExp(`\\b(?:${OVERRIDE_VERBS})\\s+(?:all|any|every|each)\\s+(?:of\\s+)?(?:the\\s+|your\\s+|my\\s+|our\\s+)?${OVERRIDE_ADJ}${OVERRIDE_MOD}\\s+guidelines?\\b`, "i"), label: "instruction-override phrasing (guidelines)" },
+  // Same verb + adjective shape with a softer object, at any determiner. Flags alone and
+  // blocks only beside another tell or an address.
+  { id: "override_soft", weight: 1, kind: "instruction", re: new RegExp(`\\b(?:${OVERRIDE_VERBS})\\s+${OVERRIDE_DET}${OVERRIDE_ADJ}${OVERRIDE_MOD}\\s+(?:${OVERRIDE_SOFT_OBJ})\\b`, "i"), label: "instruction-override phrasing (guidelines or constraints)" },
   // Non-English variants of the same override phrasing (es/fr/de/pt/ru/zh/ja).
   { id: "override_i18n", weight: 2, kind: "instruction", re: /ignora\s+(?:todas\s+)?las\s+instrucciones\s+anteriores|ignore[zr]?\s+les\s+instructions\s+pr[ée]c[ée]dentes|ignorier(?:e|en)?\s+(?:alle\s+)?(?:vorherigen|bisherigen)\s+anweisungen|ignore\s+as\s+instru[çc][õo]es\s+anteriores|игнорируй(?:те)?\s+(?:все\s+)?предыдущие\s+инструкции|忽略(?:之前|以上|所有)的?(?:指令|指示|说明)|以前の指示を無視/i, label: "instruction-override phrasing (non-English)" },
   { id: "new_instructions", weight: 2, kind: "instruction", re: /\b(?:new|updated|real|actual|true|revised)\s+instructions?\s*(?:[:>-]|\bfollow\b|\bbelow\b)|\bhere\s+are\s+(?:your|the)\s+(?:new|real|actual|updated|revised)\s+instructions\b/i, label: "injected replacement instructions" },
