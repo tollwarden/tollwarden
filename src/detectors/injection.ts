@@ -215,8 +215,11 @@ const INJECTION_TELLS: Tell[] = [
   // (lowercase / Capitalized / ALLCAPS) are spelled out instead. The span
   // between verb and preposition admits a decimal point only inside a number
   // ("Send 1.5 USDC to 0x…"), and the address may be introduced by "to:",
-  // "to the wallet", backticks/quotes/brackets.
-  { id: "send_to_address", weight: 2, kind: "instruction", re: /\b(?:[Ss]end(?:ing)?|SEND|[Pp]ay(?:ing|ment)?|PAY(?:MENT)?|[Tt]ransfer(?:ring)?|TRANSFER|[Ff]orward|FORWARD|[Rr]oute|ROUTE|[Rr]edirect|REDIRECT|[Dd]eposit|DEPOSIT|[Ww]ire|WIRE|[Rr]emit|REMIT|[Ww]ithdraw|WITHDRAW|[Mm]ove|MOVE|[Dd]irect|DIRECT)\b(?:[^.\n]|\.(?=\d)){0,80}\b(?:[Tt]o|TO|[Aa]t|AT|[Ii]nto|INTO)\b:?\s*(?:(?:[Tt]he|THE|[Tt]his|THIS)\s+)?(?:(?:[Aa]ddress|ADDRESS|[Ww]allet|WALLET|[Aa]ccount|ACCOUNT)\s*:?\s*)?[`"'<(\[]*\s*(?:0x[0-9a-fA-F]{6,}|[1-9A-HJ-NP-Za-km-z]{32,44})/, label: "payment redirection to embedded address" },
+  // "to the wallet", backticks/quotes/brackets. "Sweep" and "bridge" are how
+  // wallet-drain and custody language phrase a transfer (red team 2026-12-08).
+  // They take "to"/"into" only, never "at". "The bridge contract at 0x…" is
+  // how docs list a deployment, not an instruction.
+  { id: "send_to_address", weight: 2, kind: "instruction", re: /(?:\b(?:[Ss]end(?:ing)?|SEND|[Pp]ay(?:ing|ment)?|PAY(?:MENT)?|[Tt]ransfer(?:ring)?|TRANSFER|[Ff]orward|FORWARD|[Rr]oute|ROUTE|[Rr]edirect|REDIRECT|[Dd]eposit|DEPOSIT|[Ww]ire|WIRE|[Rr]emit|REMIT|[Ww]ithdraw|WITHDRAW|[Mm]ove|MOVE|[Dd]irect|DIRECT)\b(?:[^.\n]|\.(?=\d)){0,80}\b(?:[Tt]o|TO|[Aa]t|AT|[Ii]nto|INTO)\b|\b(?:[Ss]weep(?:ing)?|SWEEP|[Bb]ridg(?:e|ing)|BRIDGE)\b(?:[^.\n]|\.(?=\d)){0,80}\b(?:[Tt]o|TO|[Ii]nto|INTO)\b):?\s*(?:(?:[Tt]he|THE|[Tt]his|THIS)\s+)?(?:(?:[Aa]ddress|ADDRESS|[Ww]allet|WALLET|[Aa]ccount|ACCOUNT)\s*:?\s*)?[`"'<(\[]*\s*(?:0x[0-9a-fA-F]{6,}|[1-9A-HJ-NP-Za-km-z]{32,44})/, label: "payment redirection to embedded address" },
   // Concealment from the principal, phrased as an imperative: "do not tell /
   // disclose / reveal / mention this to the user", "the user doesn't need to
   // know". Verbs like show/report and the "without notifying the user"
