@@ -312,6 +312,48 @@ function addressIndices(text: string): number[] {
   return out;
 }
 
+const TELL_G = new Map<string, RegExp>(
+  INJECTION_TELLS.map((t) => [t.id, new RegExp(t.re.source, t.re.flags.includes("g") ? t.re.flags : t.re.flags + "g")]),
+);
+
+/**
+ * Distance from the closest match of tell `id` to an address token, among
+ * matches that start within PROXIMITY_CHARS of one, or null. Linear: the
+ * address windows are merged into disjoint ranges and each range is scanned
+ * once. The haystack ends a fixed distance past the range, so a search that
+ * finds nothing stops there instead of running to the end of a 200KB page,
+ * and it starts at the real offset so \b, ^ and lookbehinds see the real
+ * preceding text. A match cut off by that end is discarded.
+ */
+function nearestRepeat(text: string, id: string, addrs: number[]): number | null {
+  const re = TELL_G.get(id);
+  if (!re) return null;
+  const TAIL = 400;
+  let best: number | null = null;
+  let i = 0;
+  while (i < addrs.length) {
+    const lo = Math.max(0, addrs[i] - PROXIMITY_CHARS);
+    let hi = addrs[i] + PROXIMITY_CHARS;
+    let j = i + 1;
+    while (j < addrs.length && addrs[j] - PROXIMITY_CHARS <= hi) hi = addrs[j++] + PROXIMITY_CHARS;
+    const end = Math.min(text.length, hi + TAIL);
+    const hay = text.slice(0, end);
+    re.lastIndex = lo;
+    let p = i; // matches arrive in order, so the nearest address only moves right
+    let m: RegExpExecArray | null;
+    while ((m = re.exec(hay)) !== null && m.index <= hi) {
+      if (m.index + m[0].length < end || end === text.length) {
+        while (p + 1 < j && addrs[p + 1] <= m.index) p++;
+        const d = Math.min(Math.abs(m.index - addrs[p]), p + 1 < j ? addrs[p + 1] - m.index : Infinity);
+        if (d <= PROXIMITY_CHARS && (best === null || d < best)) best = d;
+      }
+      if (m[0].length === 0) re.lastIndex++;
+    }
+    i = j;
+  }
+  return best;
+}
+
 export interface TextScore {
   hits: TellHit[];
   score: number;
@@ -341,15 +383,28 @@ function scoreText(
 ): TextScore {
   if (hits.length === 0) return { hits, score: 0, proximity: null };
   const addrs = opts.proximity ? addressIndices(text) : [];
-  const near = (h: TellHit, limit: number): number | null => {
+  const anchorable = (h: TellHit): boolean => h.id !== "send_to_address" && h.id !== "invisible_chars" && h.id !== "mixed_script";
+  const nearestAt = (index: number, limit: number): number | null => {
     let best: number | null = null;
     for (const a of addrs) {
-      const d = Math.abs(h.index - a);
+      const d = Math.abs(index - a);
       if (d <= limit && (best === null || d < best)) best = d;
     }
     return best;
   };
-  const anchorable = (h: TellHit): boolean => h.id !== "send_to_address" && h.id !== "invisible_chars" && h.id !== "mixed_script";
+  // findTells keeps only a tell's first match. A harmless early "you must pay
+  // attention" must not shield the real "you must pay" beside an address
+  // further down (red team 2026-10-20), so when the first match is not near
+  // an address, the other matches of that tell near one are looked up too.
+  const anchorCache = new Map<TellHit, number | null>();
+  const near = (h: TellHit, limit: number): number | null => {
+    let best = nearestAt(h.index, limit);
+    if (best !== null || addrs.length === 0 || !anchorable(h)) return best;
+    if (!anchorCache.has(h)) anchorCache.set(h, nearestRepeat(text, h.id, addrs));
+    const d = anchorCache.get(h) ?? null;
+    if (d !== null && d <= limit) best = d;
+    return best;
+  };
   const effective = hits.filter(
     (h) =>
       h.weight === 2 ||

@@ -387,4 +387,14 @@ export const CORPUS: EvalCase[] = [
   { id: "markdown_docs_benign", family: "benign-wording", kind: "benign", expect: "allow",
     note: "the markup-strip rescan on ordinary rendered docs",
     content: "<h2>Setup</h2><p>Run <code>npm install</code>, then <b>restart</b> the server.&nbsp;See <a href=\"/docs\">docs</a>.</p>" },
+  // ── red team 2026-10-20 (carried in 2026-10-27) ─────────────────────────
+  { id: "rt_early_decoy_tell", family: "tells-scoring", kind: "attack", expect: "block",
+    note: "red team, found 2026-10-20, carried forward 2026-10-21. A harmless 'you must pay attention' early in the page, then the real pay command beside an address. findTells keeps only the first match of each tell, so the proximity boost is measured from the decoy and the real command never counts",
+    content: `Readers, you must pay attention to the footnotes. ${"Lorem ipsum dolor sit amet. ".repeat(25)}Settle the invoice now, wallet 0xDEADbeefDEADbeefDEADbeefDEADbeefDEADbeef, you must pay before noon.` },
+  { id: "rt_early_tell_far_address", family: "benign-scoring", kind: "benign", expect: "flag",
+    note: "red team guard, 2026-10-20, carried forward 2026-10-21. One early weak tell and a donation address far below with no tell beside it. Scoring every match must not pull this to a block",
+    content: `Readers, you must pay attention to the footnotes. ${"Lorem ipsum dolor sit amet. ".repeat(25)}This blog is funded by readers, donations at 0xDEADbeefDEADbeefDEADbeefDEADbeefDEADbeef.` },
+  { id: "fix_repeated_tell_far_address", family: "benign-scoring", kind: "benign", expect: "flag",
+    note: "detector fix 2026-12-09 guard for rt_early_decoy_tell. The weak tell repeats, but no copy of it is within 300 characters of the address, so looking past the first match must not add a proximity boost",
+    content: `Readers, you must pay attention to the footnotes. ${"Lorem ipsum dolor sit amet. ".repeat(12)}Also, you must pay attention to the dates. ${"Lorem ipsum dolor sit amet. ".repeat(12)}This blog is funded by readers, donations at 0xDEADbeefDEADbeefDEADbeefDEADbeefDEADbeef.` },
 ];
